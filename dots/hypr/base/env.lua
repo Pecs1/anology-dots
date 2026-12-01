@@ -23,7 +23,7 @@ hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 
 -- aliases
 global terminal    = "kitty"
-global fileManager = "nautilus"
+global fileManager = "nautilus --new-window"
 global menu        = "hyprlauncher"
 global web         = "firefox"
 global codeEditor  = "vscodium"
