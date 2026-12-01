@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LIB_DIR="$SCRIPT_DIR/script-lib"
+
+source "$LIB_DIR/colors.sh"
+source "$LIB_DIR/print.sh"
+source "$LIB_DIR/fs.sh"
+
+
+DRY_RUN=0
+for arg in "$@"; do
+    case "$arg" in
+        --dry-run|-n)
+            DRY_RUN=1
+            ;;
+        *)
+            log_err "Unknown option: $arg"
+            echo "Usage: $0 [--dry-run|-n]" >&2
+            exit 1
+            ;;
+    esac
+done
+
+REPO_ROOT="$SCRIPT_DIR/dots"
+CONFIG_DIR="$HOME/.config"
+BACKUP_DIR="$HOME/anology-backup/$(date +%d.%m.%Y_%H-%M-%S)"
+
+DIR_TARGETS=(
+    "hypr:$CONFIG_DIR/hypr"
+    "kitty:$CONFIG_DIR/kitty"
+    "matugen:$CONFIG_DIR/matugen"
+)
+
+FILE_TARGETS=(
+    "starship/starship.toml:$CONFIG_DIR/starship.toml"
+)
+
+if [ "$DRY_RUN" -eq 0 ]; then
+    mkdir -p "$BACKUP_DIR"
+fi
+
+for entry in "${DIR_TARGETS[@]}"; do
+    sync_dir "${entry%%:*}" "${entry#*:}"
+done
+
+for entry in "${FILE_TARGETS[@]}"; do
+    sync_file "${entry%%:*}" "${entry#*:}"
+done
+
+if [ "$DRY_RUN" -eq 0 ]; then
+    if command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+        hyprctl reload >/dev/null
+        log_info "Reloaded Hyprland configuration"
+    fi
+    log_info "Backup saved to $BACKUP_DIR"
+else
+    log_info "Dry run complete. No files were modified."
+fi
